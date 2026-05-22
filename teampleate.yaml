@@ -1,0 +1,87 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Stack criada para estudos utilizando AWS CloudFormation.
+  Este template cria uma instância EC2 com Security Group
+  liberando acesso SSH e HTTP.
+
+Parameters:
+
+  KeyPairName:
+    Type: AWS::EC2::KeyPair::KeyName
+    Description: Nome da Key Pair existente para acesso SSH
+
+  InstanceType:
+    Type: String
+    Default: t2.micro
+    AllowedValues:
+      - t2.micro
+      - t3.micro
+    Description: Tipo da instância EC2
+
+Resources:
+
+  EC2SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security Group para permitir SSH e HTTP
+      SecurityGroupIngress:
+
+        # SSH
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+
+        # HTTP
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+
+      Tags:
+        - Key: Name
+          Value: dio-security-group
+
+  EC2Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+
+      # Amazon Linux 2023
+      ImageId: ami-0c101f26f147fa7fd
+
+      InstanceType: !Ref InstanceType
+
+      KeyName: !Ref KeyPairName
+
+      SecurityGroups:
+        - !Ref EC2SecurityGroup
+
+      Tags:
+        - Key: Name
+          Value: dio-cloudformation-ec2
+
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          
+          yum update -y
+          
+          yum install -y nginx
+          
+          systemctl start nginx
+          
+          systemctl enable nginx
+
+Outputs:
+
+  InstanceId:
+    Description: ID da instância EC2 criada
+    Value: !Ref EC2Instance
+
+  PublicIP:
+    Description: Endereço IP público da instância
+    Value: !GetAtt EC2Instance.PublicIp
+
+  PublicDNS:
+    Description: DNS público da instância
+    Value: !GetAtt EC2Instance.PublicDnsName
